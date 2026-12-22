@@ -14,7 +14,7 @@
 
 terraform {
   # Same floor as the main stack (versions.tf).
-  required_version = ">= 1.9.0"
+  required_version = ">= 1.10.0"
 
   required_providers {
     aws = {

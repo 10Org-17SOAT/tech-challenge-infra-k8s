@@ -3,10 +3,11 @@
 # ---------------------------------------------------------------------------
 
 terraform {
-  # 1.9.0 is the floor because it is the first version whose `validation`
-  # rules can reference other variables — which `variables.tf` uses to ensure
+  # 1.10.0 is the floor because `backend.tf` sets `use_lockfile` (S3 native
+  # state locking), introduced in 1.10. It also covers 1.9's `validation`
+  # rules that reference other variables, which `variables.tf` uses to ensure
   # the public subnet CIDR fits inside the VPC CIDR.
-  required_version = ">= 1.9.0"
+  required_version = ">= 1.10.0"
 
   required_providers {
     aws = {

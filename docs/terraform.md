@@ -324,7 +324,7 @@ Terraform é executado por container (decisão D-11), então os comandos abaixo 
 os que esta fundação usou de fato:
 
 ```bash
-# Imagem fixada: resultado reproduzível. `required_version` é >= 1.9.0.
+# Imagem fixada: resultado reproduzível. `required_version` é >= 1.10.0.
 TF=hashicorp/terraform:1.16.5
 
 docker run --rm -v "$PWD:/work" -w /work "$TF" fmt
@@ -511,8 +511,8 @@ admin do repositório):
 
 | Variable | Valor |
 |---|---|
-| `TF_STATE_BUCKET` | `terraform output -raw state_bucket` |
-| `AWS_REGION` | `terraform output -raw aws_region` |
+| `TF_STATE_BUCKET` | `terraform -chdir=bootstrap output -raw state_bucket` |
+| `AWS_REGION` | `terraform -chdir=bootstrap output -raw aws_region` |
 
 O mesmo pelo `gh`:
 
@@ -522,8 +522,8 @@ for REPO in $REPOS; do
 {"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
 JSON
   gh api -X POST "repos/$REPO/environments/production/deployment-branch-policies" -f name=main
-  gh variable set TF_STATE_BUCKET --env production --repo "$REPO" --body "$(terraform output -raw state_bucket)"
-  gh variable set AWS_REGION      --env production --repo "$REPO" --body "$(terraform output -raw aws_region)"
+  gh variable set TF_STATE_BUCKET --env production --repo "$REPO" --body "$(terraform -chdir=bootstrap output -raw state_bucket)"
+  gh variable set AWS_REGION      --env production --repo "$REPO" --body "$(terraform -chdir=bootstrap output -raw aws_region)"
 done
 ```
 
