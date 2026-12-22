@@ -103,42 +103,30 @@ variable "public_subnet_cidr" {
     condition = (
       can(cidrnetmask(var.public_subnet_cidr)) &&
       can(cidrnetmask(var.vpc_cidr)) &&
-      tonumber(split("/", var.public_subnet_cidr)[1]) > tonumber(split("/", var.vpc_cidr)[1]) &&
-      # Caps the enumeration in the containment validation below at 65536
-      # entries (newbits <= 16). Protects `plan` from an absurd combination,
-      # such as vpc_cidr at /8 with public_subnet_cidr at /32.
-      tonumber(split("/", var.public_subnet_cidr)[1]) - tonumber(split("/", var.vpc_cidr)[1]) <= 16
+      try(tonumber(split("/", var.public_subnet_cidr)[1]) > tonumber(split("/", var.vpc_cidr)[1]), false)
     )
-    error_message = "public_subnet_cidr must be a valid IPv4 CIDR, with a mask more specific than vpc_cidr and at most 16 bits more specific (e.g. /16 -> /32)."
+    error_message = "public_subnet_cidr must be a valid IPv4 CIDR with a mask more specific than vpc_cidr (e.g. /16 -> /24)."
   }
 
   # This validation references another variable, which requires
-  # Terraform >= 1.9.0 — the reason for `required_version` in versions.tf.
+  # Terraform >= 1.9.0 (the floor in versions.tf is 1.10.0 because of the
+  # S3 backend's `use_lockfile`).
   #
-  # Terraform has no `cidrcontains` function, and `within()` does not check
-  # address range containment. The correct approach here is to enumerate the
-  # subnets of the right size that fit in the VPC and require the subnet to be
-  # one of them.
+  # Terraform has no `cidrcontains` function. Containment is checked directly,
+  # without building a list: re-applying the VPC prefix length to the subnet's
+  # address must yield the VPC's network address. The subnet address must also
+  # be its own network address (10.0.1.0/24, not 10.0.1.5/24).
   #
-  # Do not replace it with `cidrsubnet(vpc, newbits, 0) == subnet`: that only
-  # checks the subnet is the FIRST one of its size, and would reject
-  # 10.0.1.0/24 in a 10.0.0.0/16 VPC, which is the default pair and perfectly
-  # valid.
+  # Do not enumerate subnets with `range()`: it is capped at 1024 elements, so
+  # valid pairs such as /16 -> /28 would fail at plan.
   validation {
-    condition = contains(
-      [
-        for i in range(pow(
-          2,
-          tonumber(split("/", var.public_subnet_cidr)[1]) - tonumber(split("/", var.vpc_cidr)[1])
-          )) : cidrsubnet(
-          var.vpc_cidr,
-          tonumber(split("/", var.public_subnet_cidr)[1]) - tonumber(split("/", var.vpc_cidr)[1]),
-          i
-        )
-      ],
-      var.public_subnet_cidr
+    condition = try(
+      tonumber(split("/", var.public_subnet_cidr)[1]) > tonumber(split("/", var.vpc_cidr)[1]) &&
+      cidrhost(var.public_subnet_cidr, 0) == split("/", var.public_subnet_cidr)[0] &&
+      cidrhost("${split("/", var.public_subnet_cidr)[0]}/${split("/", var.vpc_cidr)[1]}", 0) == cidrhost(var.vpc_cidr, 0),
+      false
     )
-    error_message = "public_subnet_cidr must be contained in vpc_cidr. Adjust both together."
+    error_message = "public_subnet_cidr must be a network address (e.g. 10.0.1.0/24) contained in vpc_cidr. Adjust both together."
   }
 }
 
