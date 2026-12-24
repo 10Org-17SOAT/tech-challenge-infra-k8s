@@ -8,7 +8,8 @@ Infraestrutura Kubernetes (K3s numa EC2) provisionada com Terraform — Tech Cha
 
 Provisionar, como código, a rede e o cluster Kubernetes onde a aplicação
 principal roda na AWS: um cluster K3s de nó único numa EC2 (`t4g.small`, ARM64)
-em `us-east-2`.
+em `us-east-2`. Decisões e contratos do Terraform estão em
+[`docs/terraform.md`](./docs/terraform.md).
 
 ## Escopo
 
@@ -62,14 +63,3 @@ Os quatro repositórios seguem o mesmo fluxo:
 - `develop`: integração; toda mudança entra por Pull Request a partir de uma branch de feature
 - `staging`: homologação
 - `main`: produção, protegida; só recebe mudanças por Pull Request
-
-## Status
-
-Em construção. O Terraform da rede, da EC2 com K3s e do bootstrap já está
-neste repositório; decisões e contratos estão em [`docs/terraform.md`](./docs/terraform.md).
-Próximas entregas:
-
-- [#171](https://github.com/10Org-17SOAT/tech-challenge-17soat/issues/171) configurar o Terraform e o estado remoto
-- [#172](https://github.com/10Org-17SOAT/tech-challenge-17soat/issues/172) provisionar o cluster (K3s na EC2)
-- [#174](https://github.com/10Org-17SOAT/tech-challenge-17soat/issues/174) validar rede, permissões, secrets e conectividade
-- [#175](https://github.com/10Org-17SOAT/tech-challenge-17soat/issues/175) documentar outputs e instruções de provisionamento
